@@ -90,6 +90,8 @@ export default class SystemPanelKlippy extends Mixins(BaseMixin, ThemeMixin) {
             xAxis: {
                 type: 'time',
                 splitNumber: 4,
+                // labels are HH:MM, so sub-minute ticks would print the same label twice
+                minInterval: 60 * 1000,
                 splitLine: { show: true, lineStyle: { color: this.fgColorFaint } },
                 axisLabel: {
                     color: this.fgColorLow,
@@ -102,8 +104,12 @@ export default class SystemPanelKlippy extends Mixins(BaseMixin, ThemeMixin) {
                     ...axisCommon,
                     name: 'RSS [MB]',
                     nameTextStyle: { color: this.fgColorMid, align: 'left' },
-                    scale: true,
-                    min: undefined,
+                    // tight range around the data (10 MB steps) so a leak / restart step is visible,
+                    // instead of echarts' auto range that flattened the line (40-180 MB for ~111 MB)
+                    min: (value: { min: number }) => Math.max(0, Math.floor((value.min - 2) / 10) * 10),
+                    max: (value: { max: number }) => Math.ceil((value.max + 2) / 10) * 10,
+                    minInterval: 1,
+                    splitNumber: 3,
                     splitLine: { lineStyle: { color: this.fgColorFaint } },
                 },
                 {
