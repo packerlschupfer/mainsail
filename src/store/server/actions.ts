@@ -5,6 +5,7 @@ import { ServerState, ServerStateEvent } from '@/store/server/types'
 import { camelize, formatConsoleMessage } from '@/plugins/helpers'
 import { RootState } from '@/store/types'
 import { initableServerComponents } from '@/store/variables'
+import { appendKlippyStat, seedKlippyStats } from '@/store/server/klippyStats'
 
 export const actions: ActionTree<ServerState, RootState> = {
     reset({ commit, dispatch }) {
@@ -107,9 +108,14 @@ export const actions: ActionTree<ServerState, RootState> = {
         dispatch('socket/removeInitModule', 'server/systemInfo', { root: true })
     },
 
-    initProcStats({ commit, dispatch }, payload) {
+    initProcStats({ commit, dispatch, state }, payload) {
         if (payload.throttled_state !== null) {
             commit('setThrottledState', payload.throttled_state)
+        }
+
+        // fork: klippy CPU/RSS history (outages become gaps, see klippyStats.ts)
+        if (Array.isArray(payload.klippy_stats)) {
+            commit('setKlippyStatsHistory', seedKlippyStats(state.klippy_stats_history, payload.klippy_stats))
         }
 
         if (payload.system_uptime) {
@@ -120,7 +126,10 @@ export const actions: ActionTree<ServerState, RootState> = {
         dispatch('socket/removeInitModule', 'server/procStats', { root: true })
     },
 
-    updateProcStats({ commit }, payload) {
+    updateProcStats({ commit, state }, payload) {
+        if ('klippy_stats' in payload) {
+            commit('setKlippyStatsHistory', appendKlippyStat(state.klippy_stats_history, payload.klippy_stats))
+        }
         if ('cpu_temp' in payload) commit('setCpuTemp', payload.cpu_temp)
         if ('moonraker_stats' in payload) commit('setMoonrakerStats', payload.moonraker_stats)
         if ('network' in payload) commit('setNetworkStats', payload.network)

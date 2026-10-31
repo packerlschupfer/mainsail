@@ -1,3 +1,4 @@
+import type { KlippyStatsPoint } from '@/store/server/klippyStats'
 import { ServerPowerState } from '@/store/server/power/types'
 import { ServerUpdateManagerState } from '@/store/server/updateManager/types'
 import { ServerHistoryState } from '@/store/server/history/types'
@@ -42,6 +43,7 @@ export interface ServerState {
         memory: number
         time: number
     } | null
+    klippy_stats_history: KlippyStatsPoint[]
     cpu_temp: number
     throttled_state: {
         bits: number

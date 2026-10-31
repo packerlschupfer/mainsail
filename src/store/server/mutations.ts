@@ -46,6 +46,10 @@ export const mutations: MutationTree<ServerState> = {
         Vue.set(state, 'moonraker_stats', payload)
     },
 
+    setKlippyStatsHistory(state, payload) {
+        Vue.set(state, 'klippy_stats_history', payload)
+    },
+
     setNetworkStats(state, payload) {
         Vue.set(state, 'network_stats', payload)
     },

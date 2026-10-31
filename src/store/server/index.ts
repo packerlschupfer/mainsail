@@ -37,6 +37,7 @@ export const getDefaultState = (): ServerState => {
         system_boot_at: null,
         cpu_temp: 0,
         moonraker_stats: null,
+        klippy_stats_history: [],
         throttled_state: {
             bits: 0,
             flags: [],

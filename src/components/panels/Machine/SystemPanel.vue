@@ -20,6 +20,10 @@
                 <v-divider v-if="mcus.length" class="my-2" />
                 <system-panel-host />
             </div>
+            <div v-if="hasKlippyStats">
+                <v-divider v-if="mcus.length || hostStats" class="my-2" />
+                <system-panel-klippy />
+            </div>
         </v-card-text>
         <devices-dialog v-model="dialogDevices" />
     </panel>
@@ -33,8 +37,9 @@ import { caseInsensitiveSort } from '@/plugins/helpers'
 import { mdiCloseThick, mdiMemory, mdiUsb } from '@mdi/js'
 import SystemPanelHost from '@/components/panels/Machine/SystemPanelHost.vue'
 import SystemPanelMcu from '@/components/panels/Machine/SystemPanelMcu.vue'
+import SystemPanelKlippy from '@/components/panels/Machine/SystemPanelKlippy.vue'
 @Component({
-    components: { SystemPanelMcu, SystemPanelHost, Panel },
+    components: { SystemPanelMcu, SystemPanelHost, SystemPanelKlippy, Panel },
 })
 export default class SystemPanel extends Mixins(BaseMixin) {
     mdiCloseThick = mdiCloseThick
@@ -55,8 +60,13 @@ export default class SystemPanel extends Mixins(BaseMixin) {
         return this.$store.getters['server/getHostStats'] ?? null
     }
 
+    // fork: only Moonraker builds that report klippy_stats ever fill this
+    get hasKlippyStats() {
+        return (this.$store.state.server.klippy_stats_history ?? []).length > 0
+    }
+
     get showPanel() {
-        return this.mcus.length > 0 || this.hostStats
+        return this.mcus.length > 0 || this.hostStats || this.hasKlippyStats
     }
 }
 </script>
