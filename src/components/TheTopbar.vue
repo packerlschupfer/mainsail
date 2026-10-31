@@ -279,13 +279,16 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
         if (this.$route.path !== '/') this.$router.push('/').catch(() => {})
     }
 
-    // NOTE: `known` from [filaments] means "parameters/preset available", NOT "we know what's
-    // loaded" — it is false both for an empty tool AND for a recorded-but-unrecognised name
-    // (e.g. PEI-1010-CF). Keying the badge on `!known` made it read "material not set" next to
-    // the material's own name. The real nothing-recorded test is the FW's `---` sentinel.
+    // [filaments] status fields (FW renamed them; the old `known` / `awaiting_material` are deprecated
+    // aliases that may be removed):
+    //   material_unknown       nothing recorded for the active tool (also true with no active tool)
+    //   must_declare_material  removed and nobody said what replaced it -> a print REFUSES to start
+    //   has_parameters         a preset/override resolves -> NOT "we know what's loaded"
+    // The raw `---` sentinel is only a fallback for FW that predates the rename.
     get filamentNothingRecorded(): boolean {
         const filaments = this.$store.state.printer?.filaments
         if (!filaments) return false
+        if (typeof filaments.material_unknown === 'boolean') return filaments.material_unknown
         const loaded = filaments.loaded?.[filaments.active_tool ?? 0] ?? filaments.name ?? ''
         return loaded === '---' || loaded === ''
     }
@@ -293,7 +296,8 @@ export default class TheTopbar extends Mixins(BaseMixin, ThemeMixin) {
     // Filament physically removed and nobody said what replaced it — the only state that
     // actually makes a print refuse to start (FILAMENT_CHECK adopts when nothing is recorded).
     get filamentAwaitingSwap(): boolean {
-        return this.$store.state.printer?.filaments?.awaiting_material === true
+        const filaments = this.$store.state.printer?.filaments
+        return (filaments?.must_declare_material ?? filaments?.awaiting_material) === true
     }
 
     get filamentMaterialUnknown(): boolean {

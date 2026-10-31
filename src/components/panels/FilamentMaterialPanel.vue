@@ -133,16 +133,17 @@ export default class FilamentMaterialPanel extends Mixins(BaseMixin) {
     // THE THREE FW FLAGS ARE NOT INTERCHANGEABLE — see the state table below. Getting this
     // wrong shipped a badge that read "material not set" next to the material's own name.
     //
-    //   name/loaded    known  awaiting_material   meaning
-    //   PLA            true   false               resolved preset, params available
-    //   PETG-CF        true   false               prefix-resolved to PETG, params available
-    //   PEI-1010-CF    FALSE  false               recorded by name, NO preset -> no params
-    //   ---            false  false               nothing recorded; PRINT_START adopts the gcode's material
-    //   ---            false  true                filament removed, not told what replaced it -> print refuses
+    //   name/loaded   has_parameters  material_unknown  must_declare_material  meaning
+    //   PLA           true            false             false                  resolved preset
+    //   PETG-CF       true            false             false                  prefix-resolved to PETG
+    //   PEI-1010-CF   FALSE           false             false                  recorded by name, NO preset
+    //   ---           false           true              false                  nothing recorded; print ADOPTS gcode material
+    //   ---           false           true              true                   removed, not told what replaced it -> print REFUSES
     //
-    // So `known` means "do we have PARAMETERS", NOT "do we know what's loaded", and the real
-    // "nothing recorded" test is the `---` sentinel.
+    // (FW renamed these; the old `known` / `awaiting_material` are deprecated aliases that may be
+    // removed. Each getter falls back to the old field / `---` sentinel only for pre-rename FW.)
     get nothingRecorded(): boolean {
+        if (typeof this.filaments.material_unknown === 'boolean') return this.filaments.material_unknown
         const loaded = this.loaded
         return loaded === NO_MATERIAL || loaded === ''
     }
@@ -150,12 +151,12 @@ export default class FilamentMaterialPanel extends Mixins(BaseMixin) {
     // Filament was physically removed and nobody said what replaced it. This is the only
     // state that makes a print refuse to start, so it's the one that warrants a warning.
     get awaitingSwap(): boolean {
-        return this.filaments.awaiting_material === true
+        return (this.filaments.must_declare_material ?? this.filaments.awaiting_material) === true
     }
 
     // Parameters (temps, purge rate) are available for the recorded material.
     get hasProfile(): boolean {
-        return this.filaments.known === true
+        return (this.filaments.has_parameters ?? this.filaments.known) === true
     }
 
     // A material IS recorded, but its name matches no preset — so it runs on fallback
