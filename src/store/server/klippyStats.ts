@@ -34,7 +34,10 @@ function trim(history: KlippyStatsPoint[]): KlippyStatsPoint[] {
     return history.length > KLIPPY_STATS_MAX_POINTS ? history.slice(-KLIPPY_STATS_MAX_POINTS) : history
 }
 
-export function appendKlippyStat(history: KlippyStatsPoint[], raw: KlippyStatsRaw | null | undefined) {
+export function appendKlippyStat(
+    history: KlippyStatsPoint[] = [],
+    raw: KlippyStatsRaw | null | undefined
+): KlippyStatsPoint[] {
     const last = history.length ? history[history.length - 1] : null
 
     if (raw === null || raw === undefined || typeof raw.time !== 'number') {
@@ -61,10 +64,14 @@ export function appendKlippyStat(history: KlippyStatsPoint[], raw: KlippyStatsRa
 }
 
 // Seed from the GET array, then keep any live points that arrived before the GET answered.
-export function seedKlippyStats(current: KlippyStatsPoint[], raws: KlippyStatsRaw[] | null | undefined) {
+// Runs inside server/init, where a throw aborts the whole app start, so it must tolerate missing input.
+export function seedKlippyStats(
+    current: KlippyStatsPoint[] | null | undefined,
+    raws: KlippyStatsRaw[] | null | undefined
+): KlippyStatsPoint[] {
     let history: KlippyStatsPoint[] = []
     for (const raw of raws ?? []) history = appendKlippyStat(history, raw)
-    for (const p of current) {
+    for (const p of current ?? []) {
         if (isKlippyStatsBreak(p)) history = appendKlippyStat(history, null)
         else history = appendKlippyStat(history, { time: p.time, cpu_usage: p.cpu, memory: p.memory, mem_units: 'kB' })
     }

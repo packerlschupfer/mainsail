@@ -181,9 +181,10 @@ export default class FilamentMaterialPanel extends Mixins(BaseMixin) {
         return this.filaments.abrasive === true
     }
 
-    sendGcode(gcode: string, loading: string): void {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading })
+    async sendGcode(gcode: string, loading: string): Promise<void> {
+        await this.$store.dispatch('socket/addLoading', { name: loading })
+        await this.$store.dispatch('printer/sendGcode', gcode)
+        await this.$store.dispatch('socket/removeLoading', { name: loading })
     }
 
     selectMaterial(name: string): void {

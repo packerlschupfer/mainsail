@@ -16,12 +16,12 @@
                 <v-divider v-if="index" class="my-2" />
                 <system-panel-mcu :mcu="mcu" />
             </div>
-            <div v-if="hostStats">
+            <div v-if="hasSystemInfo">
                 <v-divider v-if="mcus.length" class="my-2" />
                 <system-panel-host />
             </div>
             <div v-if="hasKlippyStats">
-                <v-divider v-if="mcus.length || hostStats" class="my-2" />
+                <v-divider v-if="mcus.length || hasSystemInfo" class="my-2" />
                 <system-panel-klippy />
             </div>
         </v-card-text>
@@ -51,13 +51,13 @@ export default class SystemPanel extends Mixins(BaseMixin) {
     get mcus() {
         if (!this.klipperReadyForGui) return []
 
-        const mcus = this.$store.getters['printer/getMcus'] ?? []
+        const mcus = this.$store.getters['printer/mcus'] ?? []
 
         return caseInsensitiveSort(mcus, 'name')
     }
 
-    get hostStats() {
-        return this.$store.getters['server/getHostStats'] ?? null
+    get hasSystemInfo(): boolean {
+        return (this.$store.state.server?.system_info ?? null) !== null
     }
 
     // fork: only Moonraker builds that report klippy_stats ever fill this
@@ -66,7 +66,7 @@ export default class SystemPanel extends Mixins(BaseMixin) {
     }
 
     get showPanel() {
-        return this.mcus.length > 0 || this.hostStats || this.hasKlippyStats
+        return this.mcus.length > 0 || this.hasSystemInfo || this.hasKlippyStats
     }
 }
 </script>

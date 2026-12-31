@@ -11,6 +11,14 @@ import buildVersion from './src/plugins/build-version.ts'
 import buildReleaseInfo from './src/plugins/build-release_info.ts'
 import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa'
 import postcssNesting from 'postcss-nesting'
+import { ROUTE_PATHS } from './src/routes/paths.ts'
+
+const routeSegments = Object.values(ROUTE_PATHS)
+    // strip dynamic segments (e.g. /embed/:slug -> /embed); subpaths are matched by the regex below
+    .map((routePath) => routePath.replace(/\/:.*$/, ''))
+    .filter((routePath) => routePath !== '/' && routePath !== '')
+    .map((routePath) => routePath.replace(/^\//, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+const navigateFallbackRegex = new RegExp(`^\\/((${routeSegments.join('|')})(\\/[^?]*)?)?(\\?.*)?$`)
 
 const PWAConfig: Partial<VitePWAOptions> = {
     // 'prompt' (not 'autoUpdate'): keep the old service worker serving the full old app until the
@@ -53,6 +61,7 @@ const PWAConfig: Partial<VitePWAOptions> = {
     },
     workbox: {
         globPatterns: ['**/*.{js,css,html,woff,woff2,png,svg}'],
+        navigateFallbackAllowlist: [navigateFallbackRegex],
         navigateFallbackDenylist: [/^\/(access|api|printer|server|websocket)/, /^\/webcam[2-4]?/],
         runtimeCaching: [
             {
@@ -63,6 +72,13 @@ const PWAConfig: Partial<VitePWAOptions> = {
                     cacheableResponse: {
                         statuses: [0, 200],
                     },
+                    plugins: [
+                        {
+                            cacheWillUpdate: async ({ response }) => {
+                                return response && !response.redirected ? response : null
+                            },
+                        },
+                    ],
                 },
             },
         ],

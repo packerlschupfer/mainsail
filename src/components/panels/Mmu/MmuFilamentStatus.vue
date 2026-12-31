@@ -363,11 +363,14 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get configExtruderForceHoming(): boolean {
-        return (this.$store.state.printer.configfile.config.mmu?.extruder_force_homing ?? 0) === 1
+        // the raw config values are strings
+        return Number(this.$store.state.printer.configfile?.config.mmu?.extruder_force_homing ?? 0) === 1
     }
 
-    get configExtruderHomingEndstop() {
-        return this.mmuSettings?.extruder_homing_endstop ?? 'none'
+    get configExtruderHomingEndstop(): string {
+        const endstop = this.mmuSettings?.extruder_homing_endstop
+
+        return typeof endstop === 'string' ? endstop : 'none'
     }
 
     get gateSensorName() {
@@ -392,11 +395,15 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get varsFilamentRemaining(): number {
-        return this.$store.state.printer.save_variables?.variables?.mmu_state_filament_remaining ?? 0
+        const remaining = this.$store.state.printer.save_variables?.variables?.mmu_state_filament_remaining
+
+        return typeof remaining === 'number' ? remaining : 0
     }
 
     get varsFilamentRemainingColor(): string {
-        const color = this.$store.state.printer.save_variables?.variables?.mmu_state_filament_remaining_color ?? ''
+        const variables = this.$store.state.printer.save_variables?.variables
+        const color = variables?.mmu_state_filament_remaining_color
+        if (typeof color !== 'string') return ''
 
         return color ? this.formColorString(color) : color
     }
@@ -422,12 +429,13 @@ export default class MmuFilamentStatus extends Mixins(BaseMixin, MmuMixin) {
     }
 
     get currentGateColor() {
-        let color = this.$store.state.printer.mmu?.gate_color[this.mmuGate] ?? ''
+        const color = this.getMmuGateColor(this.mmuGate)
 
-        if (this.mmuGate === TOOL_GATE_BYPASS) {
-            // Assume active spoolman spool if available
-            color = this.$store.state.server.spoolman?.active_spool?.filament.color_hex ?? null
+        // Bypass without identifying metadata (e.g. Happy Hare < v4.2): assume the active Spoolman spool
+        if (!color && this.mmuGate === TOOL_GATE_BYPASS && !this.hasMmuBypassFilamentIdentity) {
+            return this.formColorString(this.$store.state.server.spoolman?.active_spool?.filament?.color_hex ?? null)
         }
+
         return this.formColorString(color)
     }
 

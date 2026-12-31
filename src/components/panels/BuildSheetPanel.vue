@@ -80,15 +80,13 @@ export default class BuildSheetPanel extends Mixins(BaseMixin) {
 
     selectSheet(name: string): void {
         if (name === this.active) return
-        const gcode = `SET_SHEET NAME=${name}`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', `SET_SHEET NAME=${name}`)
     }
 
-    saveZ(): void {
-        const gcode = 'SHEET_SAVE_Z'
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'buildSheetSaveZ' })
+    async saveZ(): Promise<void> {
+        await this.$store.dispatch('socket/addLoading', { name: 'buildSheetSaveZ' })
+        await this.$store.dispatch('printer/sendGcode', 'SHEET_SAVE_Z')
+        await this.$store.dispatch('socket/removeLoading', { name: 'buildSheetSaveZ' })
     }
 }
 </script>

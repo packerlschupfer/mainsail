@@ -50,10 +50,11 @@ export default class SafePrintPanel extends Mixins(BaseMixin) {
         return Number(this.$store.state.printer?.save_variables?.variables?.safe_print_mode ?? 0) === 1
     }
 
-    setMode(value: boolean): void {
+    async setMode(value: boolean): Promise<void> {
         const gcode = `SAFE_PRINT_MODE VALUE=${value ? 1 : 0}`
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode }, { loading: 'safePrintMode' })
+        await this.$store.dispatch('socket/addLoading', { name: 'safePrintMode' })
+        await this.$store.dispatch('printer/sendGcode', gcode)
+        await this.$store.dispatch('socket/removeLoading', { name: 'safePrintMode' })
     }
 }
 </script>

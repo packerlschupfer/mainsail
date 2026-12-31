@@ -118,9 +118,7 @@ export default class FansPanel extends Mixins(BaseMixin) {
 
     get fans(): FanObject[] {
         const fanTypes = ['fan', 'fan_generic', 'heater_fan', 'controller_fan']
-        return (this.$store.getters['printer/getMiscellaneous'] ?? []).filter((o: FanObject) =>
-            fanTypes.includes(o.type)
-        )
+        return (this.$store.getters['printer/miscellaneous'] ?? []).filter((o: FanObject) => fanTypes.includes(o.type))
     }
 
     get temperatureFans(): TemperatureFanRow[] {
@@ -184,8 +182,7 @@ export default class FansPanel extends Mixins(BaseMixin) {
     }
 
     sendChamber(gcode: string): void {
-        this.$store.dispatch('server/addEvent', { message: gcode, type: 'command' })
-        this.$socket.emit('printer.gcode.script', { script: gcode })
+        this.$store.dispatch('printer/sendGcode', gcode)
     }
 }
 </script>

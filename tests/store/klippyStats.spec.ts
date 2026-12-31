@@ -51,6 +51,11 @@ describe('klippy stats history', () => {
         expect(h.map((p) => p.time)).toEqual([103, 104, 105])
     })
 
+    it('tolerates a missing history (a throw here would abort the app init)', () => {
+        expect(seedKlippyStats(undefined, undefined)).toEqual([])
+        expect(seedKlippyStats(undefined, [s(100)])).toHaveLength(1)
+    })
+
     it('caps history length', () => {
         let h = seedKlippyStats([], [])
         for (let i = 0; i < 1000; i++) h = appendKlippyStat(h, s(i))
